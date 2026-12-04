@@ -8,7 +8,9 @@ import ntpath
 from datetime import datetime
 from pathlib import Path
 from typing import cast
-from xml.dom.minidom import Element, parseString
+from xml.dom.expatbuilder import ExpatBuilderNS
+from xml.dom.minidom import Element
+from xml.parsers.expat import ExpatError
 
 from tqdm import tqdm
 
@@ -210,10 +212,27 @@ class VerboseGcFile:
                 xml_text = xml_text + ROOT_CLOSING_TAG
                 logging.debug("adding closing tag")
 
-            self.__doc = parseString(xml_text)
+            self.__doc = self.__parse_until_error(xml_text)
             self.__root = self.__doc.documentElement
+            if self.__root is None:
+                raise GcVerboseProcessingException(f"No root element found in {self.__path}")
+        except GcVerboseProcessingException:
+            raise
         except Exception as ex:
             raise GcVerboseProcessingException() from ex
+
+    def __parse_until_error(self, xml_text):
+        """Parses XML text and returns the DOM built up to the first error.
+
+        minidom's parseString() discards the whole document when the XML is malformed. The builder adds nodes to
+        its document while parsing, so on ExpatError the part of the DOM read before the error is still available.
+        """
+        builder = ExpatBuilderNS()
+        try:
+            builder.getParser().Parse(xml_text, True)
+        except ExpatError as ex:
+            logging.warning(f"{self.__path}: XML parsing stopped at first error, using the data read so far: {ex}")
+        return builder.document
 
     def get_file_name(self):
         head, tail = ntpath.split(self.__path)
