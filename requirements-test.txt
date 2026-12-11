@@ -262,9 +262,9 @@ hypothesis==6.170.35 \
     --hash=sha256:fb2edc796da70058d4f254f64e87c60113c158d9c9f59eba1a2e366941c414f6 \
     --hash=sha256:fd851ad16cfb9dcab909a4b7603df3e50619ca1d1d8d01904286e66d2ef3d048
     # via -r requirements-test.in
-idna==3.21 \
-    --hash=sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb \
-    --hash=sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7
+idna==3.22 \
+    --hash=sha256:136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed \
+    --hash=sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
     # via -r requirements-test.in
 importlib-resources==7.1.0 \
     --hash=sha256:0722d4c6212489c530f2a145a34c0a7a3b4721bc96a15fada5930e2a0b760708 \
