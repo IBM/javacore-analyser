@@ -102,6 +102,8 @@
                             <td><xsl:value-of select='format-number(average_memory div 1024 div 1024, "0.00")'/></td>
                             <td  class="left">
                                 <xsl:for-each select="threads/thread">
+                                    <xsl:choose>
+                                        <xsl:when test="@has_drill_down='True'">
                                             <a target="_blank">
                                                 <xsl:attribute name="href">
                                                     <xsl:value-of select="concat('threads/thread_', @hash, '.html')"/>
@@ -110,7 +112,12 @@
                                                     <xsl:value-of select="@name" />
                                                 </xsl:attribute>
                                                 <xsl:value-of select="@id" />
-                                            </a>;
+                                            </a>
+                                        </xsl:when>
+                                        <xsl:otherwise>
+                                            <xsl:value-of select="@id" />
+                                        </xsl:otherwise>
+                                    </xsl:choose>;
                                 </xsl:for-each>
                             </td>
                         </tr>
