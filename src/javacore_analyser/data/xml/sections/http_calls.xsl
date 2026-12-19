@@ -11,7 +11,10 @@
         <xsl:choose>
             <xsl:when test="doc/har_files">
                 <h3><a  id="toggle_http_calls" href="javascript:expand_it(http_calls,toggle_http_calls)" class="expandit">HTTP calls</a></h3>
-                <div id="http_calls" style="display:none;" >
+                <div id="http_calls">
+                    <xsl:if test="not(not(doc/plugins) and count(doc/data_types/type) = 1 and doc/data_types/type = 'har')">
+                        <xsl:attribute name="style">display:none;</xsl:attribute>
+                    </xsl:if>
                     <details class="doc-toggle">
                         <summary>What does this table tell me?</summary>
                         The table shows the HTTP calls that are included in the HAR files from the data set.
