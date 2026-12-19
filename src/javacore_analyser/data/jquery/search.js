@@ -82,7 +82,7 @@ $(function() {
 
   function searchInNode(node, searchTerm) {
     if (!isDomNode(node)) return;
-    if (node.textContent.toUpperCase().match(searchTerm.toUpperCase())) {
+    if (node.textContent.toUpperCase().includes(searchTerm.toUpperCase())) {
       // expand the node here
       if (!node.classList.contains('show-all')) {
         node.classList.add('show-all');
