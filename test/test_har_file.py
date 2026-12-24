@@ -4,7 +4,7 @@
 #
 import unittest
 
-from javacore_analyser.har_file import HarFile
+from javacore_analyser.har_file import HarFile, HttpCall
 from xml.dom.minidom import Element, parseString
 
 
@@ -18,6 +18,14 @@ class TestHarFile(unittest.TestCase):
 
     def test_har_path(self):
         self.assertEqual(self.har_file.path, self.path, "Invalid HAR path")
+
+    def test_duration_includes_tls_only_once(self):
+        entry = self.har_file.har.pages[0].entries[0]
+        entry.timings.update(blocked=-1, dns=5, connect=60, send=5, wait=20, receive=10, ssl=40)
+        node = HttpCall(entry).get_xml(self.doc)
+        self.assertEqual(node.getAttribute("duration"), "100")
+        self.assertEqual(node.getAttribute("timing_connect"), "60")
+        self.assertEqual(node.getAttribute("timing_ssl"), "40")
 
     def test_get_xml(self):
         element = self.har_file.get_xml(self.doc)
