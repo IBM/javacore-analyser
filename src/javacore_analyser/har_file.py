@@ -184,17 +184,16 @@ class HttpCall:
         """
         Calculate the total time taken for the HTTP call.
         
-        Sums all positive timing values from the HAR entry's timings object.
+        Sum the elapsed HAR phases. The connect phase already includes the SSL handshake.
         
         Returns:
             int: Total time in milliseconds
         """
         total = 0
-        if len(self.call.timings) > 0:
-            for key in self.call.timings.keys():
-                time = int(self.call.timings[key])
-                if time > 0:
-                    total += time
+        for phase in ('blocked', 'dns', 'connect', 'send', 'wait', 'receive'):
+            time = int(self.call.timings.get(phase, -1))
+            if time > 0:
+                total += time
         return total
 
     def _calculate_success(self):
