@@ -15,7 +15,10 @@
 
     <xsl:template name="system_resources">
         <h3 id="system_resource_utilization_h3"><a id="toggleresourcesutil" href="javascript:expand_it(systemresources,toggleresourcesutil)" class="expandit">System resources utilization</a></h3>
-        <div id="systemresources"  style="display:none;">
+        <div id="systemresources">
+            <xsl:if test="not(not(doc/plugins) and count(doc/data_types/type) = 1 and doc/data_types/type = 'verbosegc')">
+                <xsl:attribute name="style">display:none;</xsl:attribute>
+            </xsl:if>
             <xsl:choose>
                 <xsl:when test="$javacore_count = 0">
                     No javacore files were provided, so CPU utilization data cannot be calculated.
