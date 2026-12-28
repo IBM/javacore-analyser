@@ -229,6 +229,9 @@ const loadChartCPUUsage = function() {
   const ctx = document.getElementById('myChartCPUUsage');
 
   const javacoresTable = document.getElementById('javacores_files_table');
+  if (!ctx || !javacoresTable || javacoresTable.rows.length < 2) {
+    return;
+  }
   const coresNumber = javacoresTable.rows.length;
 
   const inputData = [];
