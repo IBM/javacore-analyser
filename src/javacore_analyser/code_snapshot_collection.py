@@ -57,6 +57,7 @@ class CodeSnapshotCollection(AbstractSnapshotCollection):
             thread_node.setAttribute('id', thread.id)
             thread_node.setAttribute('name', thread.name)
             thread_node.setAttribute('hash', thread.get_hash())
+            thread_node.setAttribute('has_drill_down', str(thread.has_drill_down()))
             threads_node.appendChild(thread_node)
         snapshot_collection_node.appendChild(threads_node)
 
