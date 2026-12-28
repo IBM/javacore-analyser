@@ -99,9 +99,7 @@ class VerboseGcParser:
         else:
             first_start = self.__collects[0].get_start_time()
             last = self.__collects[-1]
-            last_end_ms = last.get_start_time().timestamp() * 1000 + last.duration
-            first_start_ms = first_start.timestamp() * 1000
-            elapsed_ms = last_end_ms - first_start_ms
+            elapsed_ms = (last.get_start_time() - first_start).total_seconds() * 1000 + last.duration
         if elapsed_ms <= 0:
             return 0.0
         overhead = round(total_gc_ms / elapsed_ms * 100, 2)
@@ -117,12 +115,11 @@ class VerboseGcParser:
         element = doc.createElement(GC_COLLECTIONS)
         element.setAttribute(GC_OVERHEAD_PERCENT, str(self.gc_overhead_percent()))
         if self.__collects:
-            first_start_ms = self.__collects[0].get_start_time().timestamp() * 1000
+            first_start = self.__collects[0].get_start_time()
             cumulative_gc_ms = 0.0
             for gcc in self.__collects:
                 cumulative_gc_ms += gcc.duration
-                last_end_ms = gcc.get_start_time().timestamp() * 1000 + gcc.duration
-                elapsed_ms = last_end_ms - first_start_ms
+                elapsed_ms = (gcc.get_start_time() - first_start).total_seconds() * 1000 + gcc.duration
                 if elapsed_ms > 0:
                     cumulative_overhead = round(cumulative_gc_ms / elapsed_ms * 100, 2)
                 else:

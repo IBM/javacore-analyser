@@ -4,11 +4,13 @@
 #
 
 import os
+import time
 import unittest
+from unittest.mock import patch
 from datetime import datetime
 from xml.dom.minidom import parseString
 
-from javacore_analyser.verbose_gc import (VerboseGcParser, GC_COLLECTIONS, GC_COLLECTION,
+from javacore_analyser.verbose_gc import (GcCollection, VerboseGcParser, GC_COLLECTIONS, GC_COLLECTION,
                                            GC_OVERHEAD_PERCENT, CUMULATIVE_GC_OVERHEAD_PERCENT)
 
 
@@ -17,6 +19,25 @@ class TestVerboseGcParser(unittest.TestCase):
     def setUp(self):
         self.doc = parseString('''<?xml version="1.0" encoding="UTF-8" ?>
                                        <?xml-stylesheet type="text/xsl" href="data/report.xsl"?><doc/>''')
+
+    @unittest.skipUnless(hasattr(time, "tzset"), "requires time.tzset")
+    def test_overhead_ignores_host_daylight_saving_transition(self):
+        parser = VerboseGcParser()
+        for timestamp in ("2024-03-10T01:59:59.000", "2024-03-10T03:00:01.000"):
+            collection = GcCollection()
+            collection.start_time_str = timestamp
+            collection.duration = 500.0
+            parser.get_collects().append(collection)
+
+        # The log has no offset. The reporting host's spring transition must
+        # not shorten the 3,602.5 seconds covered by these two pauses.
+        self.addCleanup(time.tzset)
+        with patch.dict(os.environ, TZ="EST5EDT,M3.2.0,M11.1.0"):
+            time.tzset()
+            report = parser.get_xml(self.doc)
+            last = report.getElementsByTagName(GC_COLLECTION)[-1]
+            self.assertEqual(report.getAttribute(GC_OVERHEAD_PERCENT), "0.03")
+            self.assertEqual(last.getAttribute(CUMULATIVE_GC_OVERHEAD_PERCENT), "0.03")
 
     def test_add_file(self):
         os.chmod("test/data/verboseGc/", 0o555)
