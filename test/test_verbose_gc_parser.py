@@ -4,11 +4,14 @@
 #
 
 import os
+import tempfile
 import unittest
 from datetime import datetime
+from pathlib import Path
 from xml.dom.minidom import parseString
 
-from javacore_analyser.verbose_gc import (VerboseGcParser, GC_COLLECTIONS, GC_COLLECTION,
+from javacore_analyser.verbose_gc import (VerboseGcParser, VerboseGcFile, GcVerboseProcessingException,
+                                           GC_COLLECTIONS, GC_COLLECTION,
                                            GC_OVERHEAD_PERCENT, CUMULATIVE_GC_OVERHEAD_PERCENT)
 
 
@@ -150,4 +153,51 @@ class TestVerboseGcParser(unittest.TestCase):
             value = float(child.getAttribute(CUMULATIVE_GC_OVERHEAD_PERCENT))
             self.assertGreaterEqual(value, 0.0, "Cumulative overhead must be non-negative")
             self.assertLessEqual(value, 100.0, "Cumulative overhead must not exceed 100%")
+
+
+class TestVerboseGcFileTruncated(unittest.TestCase):
+    """VerboseGcFile must keep the data read before the first XML error, e.g. when the log is truncated."""
+
+    FULL_FILE = "test/data/verboseGc/verbosegc.230420.33424.txt.001"
+    # FULL_FILE cut off at byte 70912, in the middle of the <mem type="nursery"> tag of a gc-end element.
+    TRUNCATED_FILE = "test/data/verboseGcTruncated/verbosegc.230420.33424.truncated.txt.001"
+
+    def test_truncated_file_returns_collections_read_before_the_error(self):
+        full = VerboseGcFile(self.FULL_FILE).get_collects()
+        with self.assertLogs(level="WARNING") as logs:
+            truncated = VerboseGcFile(self.TRUNCATED_FILE).get_collects()
+
+        self.assertTrue(any("XML parsing stopped at first error" in line for line in logs.output))
+        self.assertGreater(len(truncated), 0, "Data read before the error must not be discarded")
+        self.assertLess(len(truncated), len(full), "Truncated file must have fewer collections than the full one")
+        # The last collection is cut in the middle, all the ones before it must be read completely
+        for complete, expected in zip(truncated[:-1], full):
+            self.assertEqual(vars(expected), vars(complete))
+
+    def test_truncated_file_is_processed_by_parser(self):
+        parser = VerboseGcParser()
+        parser.add_file(self.TRUNCATED_FILE)
+        parser.parse_files()
+        self.assertEqual(1, len(parser.get_files()), "Truncated file must not be omitted")
+        self.assertGreater(len(parser.get_collects()), 0)
+
+    def test_file_truncated_at_arbitrary_points(self):
+        data = Path(self.FULL_FILE).read_bytes()
+        total = len(VerboseGcFile(self.FULL_FILE).get_collects())
+        previous = 0
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            for cut in (3000, 10000, 33333, 50001, 70912, 100000, 120001, len(data) - 7):
+                path = os.path.join(tmp_dir, "verbosegc.txt")
+                Path(path).write_bytes(data[:cut])
+                collects = VerboseGcFile(path).get_collects()
+                self.assertGreaterEqual(len(collects), previous, f"Collections lost when cutting at {cut}")
+                self.assertLessEqual(len(collects), total)
+                previous = len(collects)
+
+    def test_file_truncated_before_root_element_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = os.path.join(tmp_dir, "verbosegc.txt")
+            Path(path).write_bytes(Path(self.FULL_FILE).read_bytes()[:10])
+            with self.assertRaises(GcVerboseProcessingException):
+                VerboseGcFile(path)
 
